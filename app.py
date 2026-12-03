@@ -29,6 +29,7 @@ MAX_FORM_BYTES = 32 * 1024
 MAX_PHOTO_MB = 8
 MAX_PHOTO_BYTES = MAX_PHOTO_MB * 1024 * 1024
 HOST = '127.0.0.1'
+PUBLIC_DEMO = os.environ.get('FINDIT_PUBLIC_DEMO') == '1'
 PORT = 8000
 DEMO=[('Lost','Blue backpack','Bag','Blue','Library','2026-11-27','Navy backpack with laptop sleeve and silver zipper'),('Found','Navy backpack','Bag','Blue','Library','2026-11-28','Navy backpack with silver zipper and laptop sleeve'),('Found','Black backpack','Bag','Black','Canteen','2026-11-28','Black sports backpack with red strap'),('Found','Water bottle','Bottle','Blue','Library','2026-11-28','Steel water bottle'),('Lost','Black umbrella','Other','Black','Main gate','2026-11-26','Foldable umbrella with wooden handle')]
 def connect():
@@ -715,7 +716,8 @@ CHAT_SCRIPT = r'''
 
     function render(focus = false) {
         const isReview = activeStep === reviewStep;
-        document.getElementById('report-contact').hidden = guided && !isReview;
+        const contact = document.getElementById('report-contact');
+        if (contact) contact.hidden = guided && !isReview;
         steps.forEach((step, index) => {
             step.hidden = guided && (index !== activeStep || index === 0);
         });
@@ -1031,7 +1033,8 @@ def report_form(values, show_errors=False, notice='', show_pickup=False, setting
                 form.append(LOCATION_PICKER)
         form.append('</div>')
     form.append('<div data-report-field data-label="Photo">' + PHOTO_PICKER + '</div>')
-    form.append('<div id="report-contact"><label for="contact-email">Share a contact email (optional)</label>'
+    if not PUBLIC_DEMO:
+        form.append('<div id="report-contact"><label for="contact-email">Share a contact email (optional)</label>'
                 '<small id="contact-help">Anyone who can view a high-priority match to this report can see this address. Leave it blank to keep your email private.</small>'
                 f'<input type="email" id="contact-email" name="contact_email" maxlength="254" aria-describedby="contact-help" value="{e(values.get("contact_email", ""))}"></div>')
     form.append(CHAT_FOOTER)
@@ -1073,6 +1076,7 @@ def chat_home(error='', values=None, notice='', navigation='', show_pickup=False
         '<button type="button" id="form-mode" hidden>Use full form</button>'
         '<button type="button" id="start-chat-over" hidden>Start over</button>'
         + navigation + '</header>'
+        + ('<p><strong>Public demo</strong> · Anyone can see submissions. Use fictional details and sample photos only. Reports may reset when the service restarts.</p>' if PUBLIC_DEMO else '')
         + feedback + report_form(values or {}, show_errors=bool(error), notice=notice,
                                  show_pickup=show_pickup, settings=settings)
         + '</section>'
@@ -1090,6 +1094,8 @@ def chat_document(content, title='Find it · Campus lost and found'):
 
 
 def reporter_contact(candidate):
+    if PUBLIC_DEMO:
+        return '<p>Reporter contact is disabled in the public demo.</p>'
     email = candidate['contact_email']
     if email:
         address = quote(email, safe='@.+-')
@@ -1578,7 +1584,8 @@ class Handler(BaseHTTPRequestHandler):
             self.render('The report upload could not be read. Try again.', status=400, user=user)
             return
         try:
-            report_id = insert([values[name] for name in FIELDS], photo, user['id'] if user else None, values['contact_email'])
+            email = '' if PUBLIC_DEMO else values['contact_email']
+            report_id = insert([values[name] for name in FIELDS], photo, user['id'] if user else None, email)
         except ValueError as ex:
             error = str(ex)
             if photo is not None:
@@ -1682,6 +1689,8 @@ def main():
     options = parser.parse_args()
     if options.pilot:
         os.environ['FINDIT_PILOT'] = '1'
+    if PUBLIC_DEMO and (pilot.enabled() or Path(DB).resolve() == DEMO_DB):
+        parser.error('Public demo mode needs a separate demo database and pilot mode disabled.')
     if pilot.enabled() and not os.environ.get('FINDIT_DB'):
         DB = str(DEMO_DB.with_name('pilot.db'))
     if options.command == 'add-user' and not pilot.enabled():
@@ -1703,8 +1712,9 @@ def main():
     except (ValueError, OSError, sqlite3.Error) as error:
         parser.exit(1, f'{error}\n')
 
-    with ThreadingHTTPServer((HOST, options.port), Handler) as server:
-        print(f'FindIt AI: http://{HOST}:{options.port}', flush=True)
+    host = '0.0.0.0' if PUBLIC_DEMO else HOST
+    with ThreadingHTTPServer((host, options.port), Handler) as server:
+        print(f'FindIt AI: http://{host}:{options.port}', flush=True)
         server.serve_forever()
 
 

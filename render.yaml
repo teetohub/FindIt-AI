@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: findit-ai-campus-demo
+    runtime: python
+    plan: free
+    buildCommand: python -m unittest -q
+    startCommand: python app.py --port $PORT
+    healthCheckPath: /
+    envVars:
+      - key: FINDIT_PUBLIC_DEMO
+        value: "1"
+      - key: FINDIT_DB
+        value: /tmp/findit-demo.db
