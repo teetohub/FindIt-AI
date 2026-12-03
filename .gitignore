@@ -1,0 +1,7 @@
+reports.db
+reports.db-*
+pilot*.db
+pilot*.db-*
+backups/
+__pycache__/
+*.pyc
