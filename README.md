@@ -1,6 +1,10 @@
 # FindIt AI
 Campus lost-and-found matching agent | BTAM531 CIA-3
 
+**[Open the live FindIt AI chatbot](https://findit-ai-campus-demo.onrender.com/)**
+
+The demo may take a minute to wake up. Use fictional details and sample photos. Anyone can view submissions, and reports may reset when the service restarts.
+
 ## Run
 Install Python 3.10 or newer. No third-party packages are required.
 Open a terminal in this folder and run `python app.py` (or `python3 app.py`). Open http://127.0.0.1:8000 in your browser. Stop with Ctrl+C.
