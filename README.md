@@ -1,5 +1,5 @@
 # FindIt AI
-Campus lost-and-found matching agent | BTAM531 CIA-3
+Campus lost-and-found matching agent
 
 **[Open the live FindIt AI chatbot](https://findit-ai-campus-demo.onrender.com/)**
 
